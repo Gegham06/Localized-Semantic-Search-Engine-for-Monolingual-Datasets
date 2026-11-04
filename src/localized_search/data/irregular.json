@@ -1,0 +1,43 @@
+{
+  "hy": {
+    "գներ": "գին",
+    "գնի": "գին",
+    "գնով": "գին",
+    "գնից": "գին",
+    "գնին": "գին"
+  },
+  "ru": {
+    "скидок": "скидка",
+    "акций": "акция",
+    "люди": "человек",
+    "людей": "человек",
+    "людям": "человек",
+    "людьми": "человек",
+    "дети": "ребенок",
+    "детей": "ребенок",
+    "заявок": "заявка",
+    "услуг": "услуга",
+    "поставок": "поставка",
+    "доставок": "доставка"
+  },
+  "en": {
+    "paid": "pay",
+    "sold": "sell",
+    "bought": "buy",
+    "children": "child",
+    "men": "man",
+    "women": "woman",
+    "catalogue": "catalog",
+    "centre": "center",
+    "colour": "color",
+    "cheque": "check",
+    "grey": "gray",
+    "favourite": "favorite",
+    "organise": "organize",
+    "organisation": "organization",
+    "licence": "license",
+    "programme": "program",
+    "tyre": "tire",
+    "aluminium": "aluminum"
+  }
+}

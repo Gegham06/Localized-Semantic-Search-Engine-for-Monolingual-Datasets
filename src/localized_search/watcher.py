@@ -94,7 +94,10 @@ class InventoryWatcher:
         for rec in recs:
             if not isinstance(rec, dict) or id_field not in rec:
                 raise SourceError(f"record without {id_field!r}: {rec!r}")
-            out[str(rec[id_field])] = rec
+            key = str(rec[id_field])
+            if key in out:
+                raise SourceError(f"duplicate {id_field!r}: {key!r}")
+            out[key] = rec
         return out
 
     def _text_of(self, rec: Dict[str, Any]) -> str:

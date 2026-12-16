@@ -47,7 +47,10 @@ def main(argv=None) -> int:
         return 0
 
     if args.cmd == "search":
-        engine, _ = _engine_for(args.source, args.cross_lingual)
+        engine, watcher = _engine_for(args.source, args.cross_lingual)
+        if watcher.last_error:
+            print(f"error: {watcher.last_error}", file=sys.stderr)
+            return 2
         hits = engine.search(args.query, args.limit, "all" if args.all else "any", not args.no_expand)
         for h in hits:
             print(f"{h.score:6.2f}  {h.doc_id}  {h.text.splitlines()[0][:80] if h.text else ''}")

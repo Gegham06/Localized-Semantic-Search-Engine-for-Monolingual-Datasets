@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 import time
 
@@ -28,6 +29,8 @@ def main(argv=None) -> int:
     s.add_argument("--no-expand", action="store_true", help="disable semantic expansion")
     s.add_argument("--cross-lingual", action="store_true")
 
+    s.add_argument("--json", action="store_true", help="print results as JSON")
+
     e = sub.add_parser("expand", help="show how a query is expanded")
     e.add_argument("query")
     e.add_argument("--cross-lingual", action="store_true")
@@ -52,6 +55,10 @@ def main(argv=None) -> int:
             print(f"error: {watcher.last_error}", file=sys.stderr)
             return 2
         hits = engine.search(args.query, args.limit, "all" if args.all else "any", not args.no_expand)
+        if args.json:
+            rows = [{"id": h.doc_id, "score": round(h.score, 4), "metadata": h.metadata} for h in hits]
+            print(json.dumps(rows, ensure_ascii=False, indent=2))
+            return 0 if hits else 1
         for h in hits:
             print(f"{h.score:6.2f}  {h.doc_id}  {h.text.splitlines()[0][:80] if h.text else ''}")
         if not hits:

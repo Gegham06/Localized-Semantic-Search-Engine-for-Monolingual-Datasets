@@ -29,6 +29,7 @@ class ParsedQuery:
     terms: List[QueryTerm] = field(default_factory=list)
     phrases: List[List[QueryTerm]] = field(default_factory=list)
     excluded: List[QueryTerm] = field(default_factory=list)
+    excluded_phrases: List[List[QueryTerm]] = field(default_factory=list)
 
 
 @dataclass
@@ -45,7 +46,8 @@ class SearchEngine:
 
     Query syntax: bare words are OR-ed (or AND-ed with ``match="all"``),
     ``"quoted phrases"`` must match consecutively (inflection- and
-    synonym-tolerant), a leading ``-`` excludes documents containing that word.
+    synonym-tolerant), a leading ``-`` excludes documents containing that word (or, unless expansion is
+    disabled, a synonym of it); ``-"a phrase"`` excludes only that phrase.
     """
 
     def __init__(
@@ -97,12 +99,10 @@ class SearchEngine:
                 base = content[0].position
                 terms = [QueryTerm(t.stem, t.lang, t.surface, t.position - base, self._alternatives(t, expand))
                          for t in content]
-                if neg:
-                    pq.excluded.extend(terms)
-                elif len(terms) == 1:
-                    pq.terms.append(terms[0])
+                if len(terms) == 1:
+                    (pq.excluded if neg else pq.terms).append(terms[0])
                 else:
-                    pq.phrases.append(terms)
+                    (pq.excluded_phrases if neg else pq.phrases).append(terms)
             else:
                 for t in self.analyzer.tokens(m.group(4)):
                     qt = QueryTerm(t.stem, t.lang, t.surface, 0, self._alternatives(t, expand))
@@ -146,11 +146,14 @@ class SearchEngine:
 
         # exclusions
         for qt in pq.excluded:
-            candidates.difference_update(self.index.postings(qt.stem))
+            for stem in qt.alternatives:
+                candidates.difference_update(self.index.postings(stem))
 
         results: List[SearchResult] = []
         for doc_id in candidates:
             if any(not self._phrase_matches(doc_id, ph) for ph in pq.phrases):
+                continue
+            if any(self._phrase_matches(doc_id, ph) for ph in pq.excluded_phrases):
                 continue
             score, matched, hit_units = 0.0, set(), 0
             for qt in units:

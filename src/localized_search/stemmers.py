@@ -103,6 +103,8 @@ class EnglishStemmer(SuffixStemmer):
     max_passes = 2
 
     def _strip_all(self, word: str, use_irregular: bool = True) -> str:
+        if word == "news":          # not the plural of "new"
+            return word
         w = word
         # plurals
         if w.endswith("ies") and len(w) - 3 >= 2:
@@ -111,6 +113,8 @@ class EnglishStemmer(SuffixStemmer):
             w = w[:-2]
         elif w.endswith("s") and not w.endswith(("ss", "us", "is")) and len(w) > 3:
             w = w[:-1]
+        if w == "business":         # not "busy" + "-ness"
+            return w
         # derivational / verbal endings (iterative: shipments -> shipment -> ship)
         for _ in range(self.max_passes):
             if w.endswith("ied") and len(w) - 3 >= 2:

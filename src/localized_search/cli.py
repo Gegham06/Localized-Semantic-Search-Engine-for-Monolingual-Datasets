@@ -29,6 +29,7 @@ def main(argv=None) -> int:
     s.add_argument("--no-expand", action="store_true", help="disable semantic expansion")
     s.add_argument("--cross-lingual", action="store_true")
 
+    s.add_argument("--fuzzy", action="store_true", help="tolerate typos (needs rapidfuzz)")
     s.add_argument("--json", action="store_true", help="print results as JSON")
 
     e = sub.add_parser("expand", help="show how a query is expanded")
@@ -54,7 +55,12 @@ def main(argv=None) -> int:
         if watcher.last_error:
             print(f"error: {watcher.last_error}", file=sys.stderr)
             return 2
-        hits = engine.search(args.query, args.limit, "all" if args.all else "any", not args.no_expand)
+        try:
+            hits = engine.search(args.query, args.limit, "all" if args.all else "any",
+                                 not args.no_expand, args.fuzzy)
+        except RuntimeError as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 2
         if args.json:
             rows = [{"id": h.doc_id, "score": round(h.score, 4), "metadata": h.metadata} for h in hits]
             print(json.dumps(rows, ensure_ascii=False, indent=2))

@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, Iterable, List, Mapping, Optional, Set, Tuple
 
 from .index import SearchIndex
+from .normalize import script_of
 from .semantic_map import SemanticMap
 from .tokenizer import Analyzer, Token
 
@@ -13,6 +14,9 @@ _QUERY_RE = re.compile(r'(-?)"([^"]*)"|(-?)(\S+)')
 
 PHRASE_BONUS = 1.0
 EXACT_BOOST = 1.0
+FUZZY_WEIGHT = 0.3
+FUZZY_CUTOFF = 80          # rapidfuzz similarity, 0-100
+FUZZY_MIN_LENGTH = 4       # very short words produce too many false matches
 
 
 @dataclass
@@ -126,11 +130,29 @@ class SearchEngine:
                     return True
         return False
 
-    def search(self, query: str, limit: int = 10, match: str = "any", expand: bool = True) -> List[SearchResult]:
+    def _add_fuzzy(self, terms: List[QueryTerm]) -> None:
+        """Give terms that match nothing their closest indexed stems (typo tolerance)."""
+        try:
+            from rapidfuzz import fuzz, process
+        except ImportError as exc:
+            raise RuntimeError('typo tolerance needs rapidfuzz: pip install -e ".[fuzzy]"') from exc
+        vocabulary = self.index.vocabulary()
+        for qt in terms:
+            if len(qt.stem) < FUZZY_MIN_LENGTH or any(self.index.doc_freq(s) for s in qt.alternatives):
+                continue
+            same_script = [s for s in vocabulary if script_of(s) == qt.lang]
+            for stem, _, _ in process.extract(qt.stem, same_script, scorer=fuzz.ratio,
+                                              score_cutoff=FUZZY_CUTOFF, limit=3):
+                qt.alternatives[stem] = FUZZY_WEIGHT
+
+    def search(self, query: str, limit: int = 10, match: str = "any", expand: bool = True,
+               fuzzy: bool = False) -> List[SearchResult]:
         if match not in ("any", "all"):
             raise ValueError("match must be 'any' or 'all'")
         pq = self.parse(query, expand)
         units: List[QueryTerm] = list(pq.terms)
+        if fuzzy:
+            self._add_fuzzy(units)
         if not units and not pq.phrases:
             return []
 

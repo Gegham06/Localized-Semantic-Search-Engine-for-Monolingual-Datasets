@@ -13,6 +13,8 @@ dependencies = []
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
+fuzzy = ["rapidfuzz>=3"]
+web = ["streamlit>=1.40; python_version >= '3.10'"]
 
 [project.scripts]
 lssearch = "localized_search.cli:main"

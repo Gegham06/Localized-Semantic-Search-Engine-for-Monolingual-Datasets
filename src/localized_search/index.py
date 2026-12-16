@@ -118,6 +118,10 @@ class SearchIndex:
         with self._lock:
             return dict(self._postings.get(stem, {}))
 
+    def vocabulary(self) -> List[str]:
+        with self._lock:
+            return list(self._postings)
+
     def surface_forms(self, stem: str) -> List[str]:
         """Word forms seen in the corpus for a root, most frequent first."""
         with self._lock:

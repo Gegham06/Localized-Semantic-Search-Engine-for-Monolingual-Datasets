@@ -2,7 +2,7 @@
 
 Search short business records written in Armenian, Russian or English. It matches inflected
 forms and dictionary synonyms, ranks with BM25 and re-indexes when the data changes.
-No third-party runtime dependencies. "Semantic" means a hand-built concept dictionary,
+The core has no third-party runtime dependencies. "Semantic" means a hand-built concept dictionary,
 not machine-learned embeddings.
 
 ## Install
@@ -16,6 +16,25 @@ python -m venv .venv
 source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -e ".[dev]"
 ```
+
+## Web interface (optional, Python 3.10+)
+
+```bash
+pip install -e ".[web,fuzzy]"
+streamlit run app.py
+```
+
+Type a query, choose the options in the sidebar, or upload your own `.json`, `.jsonl`
+or `.csv` file. It starts with the example data.
+
+## Typo tolerance (optional)
+
+```bash
+pip install -e ".[fuzzy]"
+lssearch search examples/inventory.json "repiar" --fuzzy
+```
+
+Off by default. It applies only to words of four or more letters that match nothing.
 
 ## Command line
 
